@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Commute"/>
+  <meta name="theme-color" content="#0a0f1e"/>
+  <title>Commute Log</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:#0a0f1e; --surface:#111828; --surface2:#161f35;
+      --border:#1e2440; --border2:#2a3560;
+      --accent:#1a2ee0; --accent2:#2a40f0; --accentdim:#0a1480;
+      --text:#e8eaf0; --mid:#c0c8e0; --dim:#5a6080; --dimmer:#3a4060;
+      --green:#4ade80; --greenl:#a0ffb8;
+      --amber:#f59e0b; --amberdim:#92400e; --amberbg:#140e00;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html,body{height:100%;overflow:hidden}
+    body{
+      font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);
+      display:flex;flex-direction:column;
+    }
+
+    /* TABS */
+    .tabs{
+      display:flex;border-bottom:1px solid var(--border);
+      background:var(--surface);flex-shrink:0;
+      padding-top:max(env(safe-area-inset-top,16px),16px);
+    }
+    .tab{
+      flex:1;padding:14px 0 12px;text-align:center;cursor:pointer;
+      font-family:'Space Mono',monospace;font-size:0.62rem;letter-spacing:0.1em;
+      color:var(--dim);border-bottom:2px solid transparent;
+      transition:color 0.15s,border-color 0.15s;text-transform:uppercase;
+    }
+    .tab.active{color:#fff;border-bottom-color:var(--accent2);}
+
+    /* PANES */
+    .pane{display:none;flex:1;overflow-y:auto;padding:20px 16px max(env(safe-area-inset-bottom,40px),40px);}
+    .pane.active{display:block;}
+
+    /* HEADER */
+    .page-head{text-align:center;margin-bottom:20px;}
+    .page-head h1{font-size:1.15rem;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;}
+    .page-head p{font-family:'Space Mono',monospace;font-size:0.6rem;color:var(--dim);margin-top:5px;letter-spacing:0.05em;}
+
+    /* DATE STRIP */
+    .date-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;margin-bottom:16px;scrollbar-width:none;}
+    .date-strip::-webkit-scrollbar{display:none}
+    .dpill{
+      flex-shrink:0;padding:7px 13px;border-radius:20px;
+      border:1px solid var(--border);background:var(--surface);
+      cursor:pointer;font-family:'Space Mono',monospace;font-size:0.62rem;
+      color:var(--dim);transition:all 0.15s;position:relative;
+    }
+    .dpill:hover{border-color:var(--border2);color:#a0a8c0}
+    .dpill.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    .dpill.has::after{
+      content:'';position:absolute;top:4px;right:4px;
+      width:5px;height:5px;border-radius:50%;background:var(--green);
+    }
+    .dpill.active.has::after{background:var(--greenl)}
+
+    .dlabel{font-family:'Space Mono',monospace;font-size:0.62rem;color:var(--dim);text-align:center;margin-bottom:14px;letter-spacing:0.06em;}
+
+    /* CARDS */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:10px;}
+    .card.amber{background:var(--amberbg);border-color:var(--amberdim);}
+    .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;}
+    .card-title{display:flex;align-items:center;gap:8px;}
+    .card-icon{font-size:1.1rem;line-height:1;}
+    .card-lbl{font-size:0.75rem;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--mid);}
+    .card.amber .card-lbl{color:var(--amber);}
+    .time-row{display:flex;gap:8px;}
+    .tinput{
+      flex:1;background:var(--bg);border:1px solid var(--border);border-radius:9px;
+      padding:11px 12px;font-family:'Space Mono',monospace;font-size:1.3rem;
+      color:#fff;letter-spacing:0.04em;transition:border-color 0.15s;width:100%;
+    }
+    .tinput:focus{outline:none;border-color:var(--accent);}
+    .card.amber .tinput:focus{border-color:var(--amber);}
+    .tinput::-webkit-calendar-picker-indicator{filter:invert(0.4)}
+    .nowbtn{
+      background:var(--accent);border:none;border-radius:9px;padding:11px 15px;
+      color:#fff;font-family:'Space Mono',monospace;font-size:0.6rem;cursor:pointer;
+      white-space:nowrap;letter-spacing:0.05em;
+    }
+    .nowbtn:active{background:var(--accentdim)}
+    .card.amber .nowbtn{background:var(--amber);color:#000}
+    .card.amber .nowbtn:active{background:#b45309}
+
+    /* BARRIER TOGGLE */
+    .tog{display:flex;align-items:center;gap:6px;cursor:pointer;}
+    .tog input{display:none}
+    .tog-track{width:34px;height:19px;border-radius:10px;background:var(--dimmer);position:relative;transition:background 0.2s;flex-shrink:0;}
+    .tog-track.on{background:var(--amber)}
+    .tog-track::after{content:'';position:absolute;top:3px;left:3px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform 0.2s;}
+    .tog-track.on::after{transform:translateX(15px)}
+    .tog-lbl{font-family:'Space Mono',monospace;font-size:0.58rem;color:var(--dim);}
+    .tog-track.on+.tog-lbl{color:var(--amber)}
+
+    /* SUMMARY */
+    .summary{
+      background:linear-gradient(135deg,var(--accent) 0%,var(--accentdim) 100%);
+      border:1px solid var(--accent2);border-radius:14px;padding:18px;
+      margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;
+    }
+    .sum-lbl{font-size:0.65rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#a0b0ff;margin-bottom:4px;}
+    .total{font-family:'Space Mono',monospace;font-size:1.9rem;color:#fff;font-weight:700;line-height:1;}
+    .total.nil{color:rgba(255,255,255,0.2)}
+    .legs{font-family:'Space Mono',monospace;font-size:0.58rem;color:rgba(160,176,255,0.7);line-height:1.9;text-align:right;}
+    .legs .ok{color:var(--greenl)}
+    .legs .ab{color:var(--amber)}
+
+    /* HISTORY */
+    .log-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+    .log-head h2{font-size:0.85rem;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;}
+    .export-btn{
+      background:var(--surface2);border:1px solid var(--border2);border-radius:8px;
+      padding:8px 14px;font-family:'Space Mono',monospace;font-size:0.6rem;
+      color:var(--greenl);cursor:pointer;letter-spacing:0.05em;
+    }
+    .export-btn:active{background:var(--border)}
+    .log-table{width:100%;border-collapse:collapse;font-family:'Space Mono',monospace;font-size:0.58rem;}
+    .log-table th{
+      text-align:left;padding:7px 5px;color:var(--dim);letter-spacing:0.05em;
+      border-bottom:1px solid var(--border);text-transform:uppercase;font-size:0.52rem;
+      white-space:nowrap;
+    }
+    .log-table td{padding:9px 5px;border-bottom:1px solid var(--border);color:var(--mid);vertical-align:top;white-space:nowrap;}
+    .log-table tr:last-child td{border-bottom:none}
+    .log-table tr.today-row td{color:#fff}
+    .badge{display:inline-block;background:var(--accentdim);color:#a0b0ff;border-radius:4px;padding:1px 5px;font-size:0.48rem;letter-spacing:0.04em;margin-left:3px;vertical-align:middle;}
+    .t-ok{color:var(--greenl)}
+    .t-nil{color:var(--dimmer)}
+    .t-amb{color:var(--amber)}
+    .empty-log{text-align:center;padding:40px 20px;font-family:'Space Mono',monospace;font-size:0.65rem;color:var(--dim);}
+
+    /* INSTALL */
+    .install{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px 14px;margin-bottom:14px;font-family:'Space Mono',monospace;font-size:0.6rem;color:var(--dim);line-height:1.7;display:none;}
+    .install.show{display:block}
+    .install strong{color:var(--mid)}
+    .ix{float:right;background:none;border:none;color:var(--dim);cursor:pointer;font-size:1rem;line-height:1;margin-left:8px;}
+  </style>
+</head>
+<body>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('log')">📋 Log</div>
+  <div class="tab" onclick="switchTab('history')">📊 History</div>
+</div>
+
+<!-- LOG PANE -->
+<div class="pane active" id="pane-log">
+  <div class="page-head" style="margin-top:6px">
+    <h1>Commute Log</h1>
+    <p>Hauxton → Lister Hospital</p>
+  </div>
+  <div class="install" id="installBanner">
+    <button class="ix" onclick="dismissInstall()">×</button>
+    <strong>Add to Home Screen:</strong> tap Share in Safari → "Add to Home Screen" to use as an app.
+  </div>
+  <div class="date-strip" id="dateStrip"></div>
+  <div class="dlabel" id="dlabel"></div>
+  <div id="cards"></div>
+  <div class="summary" id="summary"></div>
+</div>
+
+<!-- HISTORY PANE -->
+<div class="pane" id="pane-history">
+  <div class="log-head">
+    <h2>All Days</h2>
+    <button class="export-btn" onclick="exportCSV()">⬇ Export CSV</button>
+  </div>
+  <div id="emptyLog" class="empty-log" style="display:none">No entries yet.</div>
+  <div style="overflow-x:auto">
+    <table class="log-table">
+      <thead>
+        <tr>
+          <th>Date</th><th>Home</th><th>Arr.</th>
+          <th>Barrier</th><th>Dep.</th>
+          <th>Lights</th><th>Swipe</th><th>Total</th>
+        </tr>
+      </thead>
+      <tbody id="logBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ── Config ────────────────────────────────────────────────────────────────────
+const START_DATE  = '2026-05-07';
+const STORE_KEY   = 'commute-log-v3';
+const BARRIER_KEY = 'commute-barrier-v3';
+
+const CPS = [
+  {id:'home',    label:'Left Home',              icon:'🏠', amber:false},
+  {id:'foxton',  label:'Foxton Station — Arrive', icon:'🚉', amber:false},
+  {id:'barrier', label:'Barrier Cleared',         icon:'🚧', amber:true },
+  {id:'depart',  label:'Left Foxton Station',     icon:'🚂', amber:false},
+  {id:'lights',  label:'Lister Traffic Lights',   icon:'🚦', amber:false},
+  {id:'swipe',   label:'Swiped In',               icon:'🏥', amber:false},
+];
+
+// ── Storage ───────────────────────────────────────────────────────────────────
+let logs     = {};
+let barriers = {};
+try { logs     = JSON.parse(localStorage.getItem(STORE_KEY)  ||'{}') } catch{}
+try { barriers = JSON.parse(localStorage.getItem(BARRIER_KEY)||'{}') } catch{}
+
+function saveLogs()    { try{localStorage.setItem(STORE_KEY,   JSON.stringify(logs))}    catch{} }
+function saveBarriers(){ try{localStorage.setItem(BARRIER_KEY, JSON.stringify(barriers))} catch{} }
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const toISO   = d => d.toISOString().split('T')[0];
+const todayISO= ()=> toISO(new Date());
+
+function getDates(){
+  const out=[], s=new Date(START_DATE), e=new Date();
+  for(const d=new Date(s); d<=e; d.setDate(d.getDate()+1)) out.push(toISO(new Date(d)));
+  return out;
+}
+function fmtDate(iso){
+  return new Date(iso).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+}
+function minDiff(a,b){
+  if(!a||!b) return null;
+  const[h1,m1]=a.split(':').map(Number),[h2,m2]=b.split(':').map(Number);
+  return(h2*60+m2)-(h1*60+m1);
+}
+function nowHHMM(){
+  const n=new Date();
+  return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+}
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let activeDate = todayISO();
+let dates      = getDates();
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['log','history'][i]===name));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+name));
+  if(name==='history') renderHistory();
+}
+
+// ── Date strip ────────────────────────────────────────────────────────────────
+function renderDateStrip(){
+  // Refresh dates in case day has changed
+  dates = getDates();
+  const strip=document.getElementById('dateStrip');
+  strip.innerHTML='';
+  const today=todayISO(), yest=toISO(new Date(Date.now()-86400000));
+  dates.forEach(d=>{
+    const hasData=logs[d]&&Object.values(logs[d]).some(Boolean);
+    const btn=document.createElement('button');
+    btn.className='dpill'+(d===activeDate?' active':'')+(hasData?' has':'');
+    btn.textContent=d===today?'Today':d===yest?'Yest.':fmtDate(d);
+    btn.onclick=()=>{activeDate=d;renderAll();};
+    strip.appendChild(btn);
+  });
+  const act=strip.querySelector('.active');
+  if(act) setTimeout(()=>act.scrollIntoView({inline:'center',behavior:'smooth'}),50);
+}
+
+// ── Cards ─────────────────────────────────────────────────────────────────────
+function renderCards(){
+  const log=logs[activeDate]||{};
+  const barrierOn=!!barriers[activeDate];
+  document.getElementById('dlabel').textContent=fmtDate(activeDate).toUpperCase();
+  const container=document.getElementById('cards');
+  container.innerHTML='';
+
+  CPS.forEach(cp=>{
+    if(cp.id==='barrier'&&!barrierOn) return;
+
+    const card=document.createElement('div');
+    card.className='card'+(cp.amber?' amber':'');
+
+    const head=document.createElement('div');
+    head.className='card-head';
+
+    const title=document.createElement('div');
+    title.className='card-title';
+    title.innerHTML=`<span class="card-icon">${cp.icon}</span><span class="card-lbl">${cp.label}</span>`;
+    head.appendChild(title);
+
+    if(cp.id==='depart'){
+      const tog=document.createElement('label');
+      tog.className='tog';
+      tog.innerHTML=`<input type="checkbox" ${barrierOn?'checked':''} onchange="toggleBarrier()"/>
+        <span class="tog-track ${barrierOn?'on':''}"></span>
+        <span class="tog-lbl">BARRIER</span>`;
+      head.appendChild(tog);
+    }
+    card.appendChild(head);
+
+    const row=document.createElement('div');
+    row.className='time-row';
+
+    const inp=document.createElement('input');
+    inp.type='time';inp.className='tinput';inp.id='inp-'+cp.id;
+    inp.value=log[cp.id]||'';
+    inp.addEventListener('change',e=>setTime(cp.id,e.target.value));
+    row.appendChild(inp);
+
+    const btn=document.createElement('button');
+    btn.className='nowbtn';btn.textContent='NOW';
+    btn.onclick=()=>stampNow(cp.id);
+    row.appendChild(btn);
+
+    card.appendChild(row);
+    container.appendChild(card);
+  });
+
+  renderSummary();
+}
+
+function renderSummary(){
+  const log=logs[activeDate]||{};
+  const barrierOn=!!barriers[activeDate];
+
+  const legs=[
+    {lbl:'home→foxton',   a:'home',                    b:'foxton'},
+    ...(barrierOn?[{lbl:'barrier delay',a:'foxton',b:'barrier',cls:'ab'}]:[]),
+    {lbl:barrierOn?'cleared→lights':'foxton→lights', a:barrierOn?'barrier':'foxton', b:'lights'},
+    {lbl:'lights→swipe',  a:'lights',                  b:'swipe'},
+  ];
+
+  const total=minDiff(log.home,log.swipe);
+  const legHTML=legs.map(l=>{
+    const d=minDiff(log[l.a],log[l.b]);
+    return`<div><span class="${d!==null?(l.cls||'ok'):''}">${l.lbl}: ${d!==null?d+'m':'—'}</span></div>`;
+  }).join('');
+
+  document.getElementById('summary').innerHTML=`
+    <div>
+      <div class="sum-lbl">Total Journey</div>
+      <div class="total${total===null?' nil':''}">${total!==null?total+'m':'—'}</div>
+    </div>
+    <div class="legs">${legHTML}</div>`;
+}
+
+// ── Data mutation ─────────────────────────────────────────────────────────────
+function setTime(id,val){
+  if(!logs[activeDate]) logs[activeDate]={};
+  logs[activeDate][id]=val;
+  saveLogs();
+  renderSummary();
+  renderDateStrip();
+}
+function stampNow(id){
+  const t=nowHHMM();
+  setTime(id,t);
+  const inp=document.getElementById('inp-'+id);
+  if(inp) inp.value=t;
+}
+function toggleBarrier(){
+  barriers[activeDate]=!barriers[activeDate];
+  saveBarriers();
+  renderCards();
+}
+function renderAll(){renderDateStrip();renderCards();}
+
+// ── History ───────────────────────────────────────────────────────────────────
+function renderHistory(){
+  const today=todayISO();
+  const rows=[...getDates()].reverse();
+  const hasAny=rows.some(d=>logs[d]&&Object.values(logs[d]).some(Boolean));
+  document.getElementById('emptyLog').style.display=hasAny?'none':'block';
+
+  const tbody=document.getElementById('logBody');
+  tbody.innerHTML='';
+
+  rows.forEach(d=>{
+    const log=logs[d]||{};
+    const bar=!!barriers[d];
+    const total=minDiff(log.home,log.swipe);
+    const isToday=d===today;
+
+    const tr=document.createElement('tr');
+    if(isToday) tr.className='today-row';
+
+    function td(html,cls=''){
+      const el=document.createElement('td');
+      el.innerHTML=html||'<span class="t-nil">—</span>';
+      if(cls) el.className=cls;
+      return el;
+    }
+
+    tr.appendChild(td(`<strong>${fmtDate(d)}</strong>${isToday?'<span class="badge">TODAY</span>':''}`));
+    tr.appendChild(td(log.home));
+    tr.appendChild(td(log.foxton));
+    tr.appendChild(td(bar?(log.barrier||'<span class="t-nil">?</span>'):'<span class="t-nil">–</span>'));
+    tr.appendChild(td(log.depart));
+    tr.appendChild(td(log.lights));
+    tr.appendChild(td(log.swipe));
+
+    const ttd=document.createElement('td');
+    ttd.innerHTML=total!==null?`<span class="t-ok">${total}m</span>`:'<span class="t-nil">—</span>';
+    tr.appendChild(ttd);
+
+    tbody.appendChild(tr);
+  });
+}
+
+// ── CSV export ────────────────────────────────────────────────────────────────
+function exportCSV(){
+  const header=['Date','Left Home','Foxton Arrive','Barrier Cleared','Left Foxton','Traffic Lights','Swiped In','Total (min)','Barrier Day'];
+  const rows=getDates().map(d=>{
+    const l=logs[d]||{};
+    const bar=!!barriers[d];
+    const total=minDiff(l.home,l.swipe);
+    return[fmtDate(d),l.home||'',l.foxton||'',bar?(l.barrier||''):'N/A',l.depart||'',l.lights||'',l.swipe||'',total!==null?total:'',bar?'Yes':'No']
+      .map(v=>`"${v}"`).join(',');
+  });
+  const csv=[header.map(h=>`"${h}"`).join(','),...rows].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='commute-log.csv';a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── Install banner ────────────────────────────────────────────────────────────
+function showInstall(){
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone=window.navigator.standalone===true;
+  const done=()=>{try{return localStorage.getItem('install-done')}catch{return true}};
+  if(isIOS&&!standalone&&!done()) document.getElementById('installBanner').classList.add('show');
+}
+function dismissInstall(){
+  document.getElementById('installBanner').classList.remove('show');
+  try{localStorage.setItem('install-done','1')}catch{}
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+renderAll();
+showInstall();
+</script>
+</body>
+</html>
